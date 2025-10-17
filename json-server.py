@@ -4,9 +4,9 @@ from nss_handler import HandleRequests, status
 
 
 # Add your imports below this line
-from views import list_docks, retrieve_dock, delete_dock, update_dock
-from views import list_haulers, retrieve_hauler, delete_hauler, update_hauler
-from views import list_ships, retrieve_ship, delete_ship, update_ship
+from views import list_docks, retrieve_dock, delete_dock, update_dock, create_dock
+from views import list_haulers, retrieve_hauler, delete_hauler, update_hauler, create_hauler
+from views import list_ships, retrieve_ship, delete_ship, update_ship, create_ship
 
 
 class JSONServer(HandleRequests):
@@ -69,7 +69,7 @@ class JSONServer(HandleRequests):
                 if successfully_updated:
                     return self.response("", status.HTTP_204_SUCCESS_NO_RESPONSE_BODY.value)
 
-        if url["requested_resource"] == "haulers":
+        elif url["requested_resource"] == "haulers":
             if pk != 0:
                 successfully_updated = update_hauler(pk, request_body)
                 if successfully_updated:
@@ -113,9 +113,36 @@ class JSONServer(HandleRequests):
     def do_POST(self):
         """Handle POST requests from a client"""
 
-        pass
+        # Parse URL
+        url = self.parse_url(self.path)
 
+        # Read request body
+        content_len = int(self.headers.get('content-length', 0))
+        request_body = self.rfile.read(content_len)
+        request_body = json.loads(request_body)
 
+        # request_body is now a dictionary containing the new data
+
+        # Check what is being created
+        if url["requested_resource"] == "ships":
+            new_ship = create_ship(request_body)
+
+            response_body = json.dumps(new_ship)
+            return self.response(response_body, status.HTTP_201_SUCCESS_CREATED.value)
+        
+        elif url["requested_resource"] == "haulers":
+            new_hauler = create_hauler(request_body)
+
+            response_body = json.dumps(new_hauler)
+            return self.response(response_body, status.HTTP_201_SUCCESS_CREATED.value)
+        
+        elif url["requested_resource"] == "docks":
+            new_dock = create_dock(request_body)
+
+            response_body = json.dumps(new_dock)
+            return self.response(response_body, status.HTTP_201_SUCCESS_CREATED.value)
+        
+        return self.response("resource not found", status.HTTP_404_CLIENT_ERROR_RESOURCE_NOT_FOUND.value)
 
 
 
